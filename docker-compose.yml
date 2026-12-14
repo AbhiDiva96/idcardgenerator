@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sms_idcards
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5173}
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/sms_idcards?schema=public
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET (32+ chars)}
+      FILE_SIGNING_SECRET: ${FILE_SIGNING_SECRET:?set FILE_SIGNING_SECRET (32+ chars)}
+      QUEUE_DRIVER: bullmq
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_DIR: /app/storage
+      RUN_EMBEDDED_WORKER: "true"
+    ports:
+      - '4000:4000'
+    volumes:
+      - server_storage:/app/storage
+
+volumes:
+  postgres_data:
+  server_storage:

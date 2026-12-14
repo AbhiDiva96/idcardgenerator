@@ -1,0 +1,377 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  MAIN_ADMIN
+  SCHOOL_ADMIN
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum TemplateOrientation {
+  PORTRAIT
+  LANDSCAPE
+}
+
+enum ImportJobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+  FAILED
+}
+
+enum DuplicateMode {
+  SKIP
+  UPDATE
+}
+
+enum ImportRowErrorType {
+  VALIDATION
+  DUPLICATE_IN_FILE
+  DUPLICATE_IN_DB
+  SYSTEM
+}
+
+enum CardGenerationStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum CardLayoutMode {
+  SINGLE_CARD_DUPLEX
+  A4_GRID_DUPLEX
+  SHEET_17X11
+  ZIP_PDF
+  ZIP_PNG
+}
+
+enum FilePurpose {
+  SCHOOL_LOGO
+  STUDENT_PHOTO
+  IMPORT_XLSX
+  TEMPLATE_BACKGROUND
+  GENERATED_PDF
+  FONT
+}
+
+enum BackgroundJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         UserRole
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions              Session[]
+  schoolAssignments     UserSchool[]
+  uploadedFiles         StoredFile[]
+  importJobs            ImportJob[]
+  cardGenerationJobs    CardGenerationJob[]
+  createdTemplates      CardTemplate[]
+  createdStudents       Student[]             @relation("StudentCreatedBy")
+  updatedStudents       Student[]             @relation("StudentUpdatedBy")
+  auditLogs             AuditLog[]
+  updatedSettings       PlatformSetting[]
+
+  @@index([role, isActive])
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model School {
+  id            String   @id @default(uuid())
+  name          String
+  code          String   @unique
+  address       String?
+  phone         String?
+  email         String?
+  website       String?
+  principalName String?
+  logoFileId    String?
+  primaryColor  String   @default("#1e3a8a")
+  accentColor   String   @default("#0ea5e9")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  logoFile           StoredFile?         @relation("SchoolLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  adminAssignments   UserSchool[]
+  students           Student[]
+  cardTemplates      CardTemplate[]
+  importJobs         ImportJob[]
+  cardGenerationJobs CardGenerationJob[]
+  storedFiles        StoredFile[]        @relation("SchoolFiles")
+  auditLogs          AuditLog[]
+
+  @@index([isActive])
+}
+
+model UserSchool {
+  id        String   @id @default(uuid())
+  userId    String
+  schoolId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, schoolId])
+  @@index([schoolId])
+}
+
+model Student {
+  id               String        @id @default(uuid())
+  schoolId         String
+  admissionNumber  String
+  firstName        String
+  lastName         String?
+  dateOfBirth      DateTime?     @db.Date
+  gender           String?
+  bloodGroup       String?
+  className        String
+  section          String?
+  rollNumber       String?
+  academicYear     String?
+  guardianName     String?
+  motherName       String?
+  panNumber        String?
+  customFields     Json          @default("{}")
+  emergencyContact String?
+  address          String?
+  photoFileId      String?
+  status           StudentStatus @default(ACTIVE)
+  createdById      String?
+  updatedById      String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  school         School                     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  photoFile      StoredFile?                @relation("StudentPhoto", fields: [photoFileId], references: [id], onDelete: SetNull)
+  createdBy      User?                      @relation("StudentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy      User?                      @relation("StudentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  generationJobs CardGenerationJobStudent[]
+
+  @@unique([schoolId, admissionNumber])
+  @@index([schoolId, status])
+  @@index([schoolId, className, section])
+  @@index([schoolId, firstName, lastName])
+}
+
+model CardTemplate {
+  id                    String              @id @default(uuid())
+  schoolId              String?
+  name                  String
+  description           String?
+  version               Int                 @default(1)
+  isDefault             Boolean             @default(false)
+  isActive              Boolean             @default(true)
+  orientation           TemplateOrientation @default(PORTRAIT)
+  widthMm               Float               @default(57)
+  heightMm              Float               @default(87)
+  frontBackgroundFileId String?
+  backBackgroundFileId  String?
+  configJson            Json
+  createdById           String?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  school              School?             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  frontBackgroundFile StoredFile?         @relation("TemplateFrontBg", fields: [frontBackgroundFileId], references: [id], onDelete: SetNull)
+  backBackgroundFile  StoredFile?         @relation("TemplateBackBg", fields: [backBackgroundFileId], references: [id], onDelete: SetNull)
+  createdBy           User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  importJobs          ImportJob[]
+  generationJobs      CardGenerationJob[]
+
+  @@index([schoolId, isActive])
+}
+
+model ImportJob {
+  id             String          @id @default(uuid())
+  schoolId       String
+  templateId     String?
+  uploadedById   String
+  originalFileId String
+  status         ImportJobStatus @default(QUEUED)
+  duplicateMode  DuplicateMode   @default(SKIP)
+  totalRows      Int             @default(0)
+  processedRows  Int             @default(0)
+  successCount   Int             @default(0)
+  skippedCount   Int             @default(0)
+  errorCount     Int             @default(0)
+  attempts       Int             @default(0)
+  errorMessage   String?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  template     CardTemplate?    @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  uploadedBy   User             @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  originalFile StoredFile       @relation(fields: [originalFileId], references: [id], onDelete: Restrict)
+  rowErrors    ImportRowError[]
+
+  @@index([schoolId, createdAt])
+  @@index([status])
+}
+
+model ImportRowError {
+  id              String             @id @default(uuid())
+  importJobId     String
+  rowNumber       Int
+  admissionNumber String?
+  field           String?
+  errorType       ImportRowErrorType
+  message         String
+  rawDataJson     Json?
+  createdAt       DateTime           @default(now())
+
+  importJob ImportJob @relation(fields: [importJobId], references: [id], onDelete: Cascade)
+
+  @@index([importJobId, rowNumber])
+}
+
+model CardGenerationJob {
+  id             String               @id @default(uuid())
+  schoolId       String
+  templateId     String
+  requestedById  String
+  status         CardGenerationStatus @default(QUEUED)
+  layoutMode     CardLayoutMode       @default(A4_GRID_DUPLEX)
+  includeCutMarks Boolean             @default(true)
+  totalCards     Int                  @default(0)
+  processedCards Int                  @default(0)
+  outputFileId   String?
+  attempts       Int                  @default(0)
+  errorMessage   String?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  school      School                     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  template    CardTemplate               @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  requestedBy User                       @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+  outputFile  StoredFile?                @relation("GeneratedPdf", fields: [outputFileId], references: [id], onDelete: SetNull)
+  students    CardGenerationJobStudent[]
+
+  @@index([schoolId, createdAt])
+  @@index([status])
+}
+
+model CardGenerationJobStudent {
+  id        String @id @default(uuid())
+  jobId     String
+  studentId String
+  sortOrder Int    @default(0)
+
+  job     CardGenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  student Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([jobId, studentId])
+  @@index([jobId, sortOrder])
+}
+
+model StoredFile {
+  id             String      @id @default(uuid())
+  schoolId       String?
+  uploadedById   String?
+  purpose        FilePurpose
+  originalName   String
+  mimeType       String
+  sizeBytes      Int
+  storageDriver  String
+  storageKey     String      @unique
+  checksumSha256 String
+  createdAt      DateTime    @default(now())
+
+  school               School?             @relation("SchoolFiles", fields: [schoolId], references: [id], onDelete: Restrict)
+  uploadedBy           User?               @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  schoolLogos          School[]            @relation("SchoolLogo")
+  studentPhotos        Student[]           @relation("StudentPhoto")
+  templateFrontBgs     CardTemplate[]      @relation("TemplateFrontBg")
+  templateBackBgs      CardTemplate[]      @relation("TemplateBackBg")
+  importOriginalFiles  ImportJob[]
+  generatedPdfJobs     CardGenerationJob[] @relation("GeneratedPdf")
+
+  @@index([schoolId, purpose])
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  actorUserId   String?
+  schoolId      String?
+  action        String
+  entityType    String
+  entityId      String?
+  metadataJson  Json?
+  ipAddress     String?
+  correlationId String?
+  createdAt     DateTime @default(now())
+
+  actor  User?   @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  school School? @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model PlatformSetting {
+  key         String   @id
+  valueJson   Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+model BackgroundJob {
+  id          String              @id @default(uuid())
+  queueName   String
+  payloadJson Json
+  status      BackgroundJobStatus @default(PENDING)
+  attempts    Int                 @default(0)
+  maxAttempts Int                 @default(3)
+  runAfter    DateTime            @default(now())
+  lockedAt    DateTime?
+  lastError   String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([queueName, status, runAfter])
+}

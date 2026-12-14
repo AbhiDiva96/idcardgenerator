@@ -1,0 +1,1 @@
+ALTER TYPE "FilePurpose" ADD VALUE 'FONT';

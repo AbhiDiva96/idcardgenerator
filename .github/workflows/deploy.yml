@@ -1,0 +1,94 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+# Never cancel a deploy halfway: it may be running database migrations.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# Both images live in one private Docker Hub repository, told apart by their tags.
+env:
+  REPOSITORY: ${{ secrets.DOCKER_USERNAME }}/sms
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build and push images
+    needs: ci
+    runs-on: ubuntu-latest
+    # Only the short SHA is passed on: GitHub drops job outputs that contain a secret.
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+      - uses: docker/setup-buildx-action@v4
+      - name: Short SHA tag
+        id: meta
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./server
+          push: true
+          tags: ${{ env.REPOSITORY }}:server-${{ steps.meta.outputs.tag }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,scope=server,mode=max
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./client
+          push: true
+          tags: ${{ env.REPOSITORY }}:client-${{ steps.meta.outputs.tag }}
+          cache-from: type=gha,scope=client
+          cache-to: type=gha,scope=client,mode=max
+
+  deploy:
+    name: Deploy to VPS
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+      - name: Copy compose and deploy files
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          source: docker-compose.prod.yml,deploy
+          target: ~/sms
+      - name: Pull images and restart
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.tag }}
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          envs: IMAGE_TAG,DOCKER_USERNAME,DOCKER_TOKEN
+          script: |
+            set -e
+            cd ~/sms
+            export SERVER_IMAGE="$DOCKER_USERNAME/sms:server-$IMAGE_TAG"
+            export CLIENT_IMAGE="$DOCKER_USERNAME/sms:client-$IMAGE_TAG"
+            # Temporary login folder, so other apps' Docker logins on this VPS are left alone
+            auth="$(mktemp -d)"
+            trap 'rm -rf "$auth"' EXIT
+            echo "$DOCKER_TOKEN" | docker --config "$auth" login -u "$DOCKER_USERNAME" --password-stdin
+            docker --config "$auth" pull "$SERVER_IMAGE"
+            docker --config "$auth" pull "$CLIENT_IMAGE"
+            bash deploy/deploy.sh
