@@ -17,12 +17,28 @@ services:
     ports:
       - '6379:6379'
 
+  minio:
+    # MinIO no longer publishes images; this is Chainguard's build, pinned by digest (update it now and then).
+    # Not exposed outside the Docker network.
+    image: cgr.dev/chainguard/minio@sha256:a5d54a78afeaed84a5e8b58e68bb19257945156cecf1ed3bf463e9301a514ac4
+    # The image's default user cannot write to a new named volume
+    user: '0:0'
+    restart: unless-stopped
+    # A folder under /data is a bucket, so this creates it on first start
+    entrypoint: ['sh', '-c', 'mkdir -p /data/sms && exec minio server /data --console-address :9001']
+    environment:
+      MINIO_ROOT_USER: sms
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-minio-dev-password}
+    volumes:
+      - minio_data:/data
+
   server:
     build: ./server
     restart: unless-stopped
     depends_on:
       - postgres
       - redis
+      - minio
     environment:
       NODE_ENV: production
       PORT: 4000
@@ -32,7 +48,12 @@ services:
       FILE_SIGNING_SECRET: ${FILE_SIGNING_SECRET:?set FILE_SIGNING_SECRET (32+ chars)}
       QUEUE_DRIVER: bullmq
       REDIS_URL: redis://redis:6379
-      STORAGE_DRIVER: local
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: sms
+      S3_ACCESS_KEY_ID: sms
+      S3_SECRET_ACCESS_KEY: ${MINIO_PASSWORD:-minio-dev-password}
+      # Old local files, read once by the copy step
       LOCAL_STORAGE_DIR: /app/storage
       RUN_EMBEDDED_WORKER: "true"
     ports:
@@ -43,3 +64,4 @@ services:
 volumes:
   postgres_data:
   server_storage:
+  minio_data:

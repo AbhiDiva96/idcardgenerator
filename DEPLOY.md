@@ -66,6 +66,6 @@ certbot renew --dry-run
 - Running `docker compose ... up` by hand needs the images of the current release; to restart use
   `docker compose -f docker-compose.prod.yml restart`.
 - **Restore a dump:** stop `server`, recreate the database, then pipe `gunzip -c backups/FILE.sql.gz` into `psql`.
-- **Backups are on the same VPS.** Copy them elsewhere, along with the `sms-prod_server_storage`
-  volume (photos, templates, PDFs), which the deploy does not back up.
+- **Backups are on the same VPS.** Copy them elsewhere, along with the `sms-prod_minio_data`
+  volume (photos, templates, PDFs, stored in MinIO), which the deploy does not back up.
 - Keep a private copy of `/opt/sms/.env`.

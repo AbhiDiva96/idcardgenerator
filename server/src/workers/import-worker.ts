@@ -6,6 +6,7 @@ import { prisma } from '../lib/db/prisma.js';
 import { storageAdapter } from '../lib/storage/storage.js';
 import { logger } from '../lib/logger/logger.js';
 import { env } from '../config/env.js';
+import { IMPORT_MAX_ATTEMPTS } from '../modules/imports/imports.constants.js';
 
 const HEADER_ALIASES: Record<string, string> = {
   admissionnumber: 'admissionNumber',
@@ -108,6 +109,11 @@ const rowSchema = z.object({
   emergencyContact: z.string().trim().max(40).optional().default(''),
   address: z.string().trim().max(400).optional().default(''),
 });
+
+/** The spreadsheet is only a hand-off to the worker: once the rows are in the database it is deleted. */
+async function discardUpload(storageKey: string): Promise<void> {
+  await storageAdapter.deleteObject(storageKey);
+}
 
 export async function processImportJob(payload: {
   importJobId: string;
@@ -425,6 +431,7 @@ export async function processImportJob(payload: {
         completedAt: new Date(),
       },
     });
+    await discardUpload(job.originalFile.storageKey);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Import job failed';
     await prisma.importJob.update({
@@ -435,6 +442,8 @@ export async function processImportJob(payload: {
         completedAt: new Date(),
       },
     });
+    // Keep the file while the queue can still retry, then drop it
+    if (job.attempts + 1 >= IMPORT_MAX_ATTEMPTS) await discardUpload(job.originalFile.storageKey);
     throw err;
   }
 }

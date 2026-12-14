@@ -1,7 +1,8 @@
 node_modules/
 dist/
 .env
-storage/
+/storage/
+server/storage/
 *.log
 .DS_Store
 storage-test/

@@ -2,7 +2,7 @@
 
 Multi-tenant platform: Main Admin manages schools and card templates; School Admins manage their own students, bulk-import them from Excel, and generate print-ready ID card PDFs.
 
-**Stack:** `client/` Vite + React 19 + TypeScript · `server/` Express + Prisma + PostgreSQL + Zod · jobs via a built-in Postgres queue (default) or BullMQ/Redis · PDF via Playwright + pdf-lib · storage local or S3.
+**Stack:** `client/` Vite + React 19 + TypeScript · `server/` Express + Prisma + PostgreSQL + Zod · jobs via a built-in Postgres queue (default) or BullMQ/Redis · PDF via Playwright + pdf-lib · storage MinIO (S3 API) in Docker, local folder otherwise.
 
 ## Setup
 ```bash
@@ -27,6 +27,7 @@ Override the test DB with `TEST_DATABASE_URL`. The integration suite refuses to 
 
 ## Design notes
 - Tenant scope is derived server-side from the session + `UserSchool` assignments (`lib/permissions/rbac.ts`); client `schoolId` values are only validated against it.
+- Uploaded spreadsheets are deleted once imported; only the rows and the file name are kept.
 - Imports default to skip-duplicates; `(schoolId, admissionNumber)` is unique at the DB level.
 - Template config is strict, versioned JSON (`card-template.schema.ts`); no HTML/JS is accepted.
 - Private files are served only via authenticated or short-lived signed URLs.

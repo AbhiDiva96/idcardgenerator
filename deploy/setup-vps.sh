@@ -39,6 +39,11 @@ ENV
   echo "Created $APP_DIR/.env"
 fi
 
+# Added separately so an .env from an earlier run gets it too
+if ! grep -q '^MINIO_PASSWORD=' "$APP_DIR/.env"; then
+  echo "MINIO_PASSWORD=$(openssl rand -hex 24)" >> "$APP_DIR/.env"
+fi
+
 $SUDO certbot certonly --nginx -d "$DOMAIN" -m "$EMAIL" --agree-tos --no-eff-email \
   --non-interactive --keep-until-expiring --deploy-hook "systemctl reload nginx"
 

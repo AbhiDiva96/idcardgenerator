@@ -9,7 +9,8 @@ export const filesRouter = Router();
 
 async function authorizeFileRead(fileId: string, userId: string, role: string, assignedSchoolIds: string[]) {
   const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
-  if (!file) {
+  // Import spreadsheets are deleted after processing, so there is nothing to download
+  if (!file || file.purpose === 'IMPORT_XLSX') {
     throw notFound('File not found');
   }
 
@@ -61,7 +62,7 @@ filesRouter.get('/signed/:token', async (req, res, next) => {
     const buffer = await storageAdapter.getObject(file.storageKey);
 
     const isDownload =
-      file.purpose === 'GENERATED_PDF' || file.purpose === 'IMPORT_XLSX' || req.query.download === '1';
+      file.purpose === 'GENERATED_PDF' || req.query.download === '1';
 
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('Content-Length', String(buffer.length));
@@ -114,7 +115,7 @@ filesRouter.get('/:fileId', requireAuth, async (req, res, next) => {
 
     const buffer = await storageAdapter.getObject(file.storageKey);
     const isDownload =
-      file.purpose === 'GENERATED_PDF' || file.purpose === 'IMPORT_XLSX' || req.query.download === '1';
+      file.purpose === 'GENERATED_PDF' || req.query.download === '1';
 
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('Content-Length', String(buffer.length));

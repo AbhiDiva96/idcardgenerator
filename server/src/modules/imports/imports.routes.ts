@@ -15,6 +15,7 @@ import { detectVerifiedMimeType, savePrivateFile } from '../../lib/storage/stora
 import { enqueueJob } from '../../lib/queue/queue.js';
 import { recordAuditEvent } from '../audit/audit.service.js';
 import { env } from '../../config/env.js';
+import { IMPORT_MAX_ATTEMPTS } from './imports.constants.js';
 
 export const importsRouter = Router();
 
@@ -220,10 +221,11 @@ importsRouter.post('/imports', xlsxUpload.single('file'), async (req, res, next)
       },
     });
 
-    await enqueueJob('student-imports', {
-      importJobId: job.id,
-      correlationId: req.correlationId,
-    });
+    await enqueueJob(
+      'student-imports',
+      { importJobId: job.id, correlationId: req.correlationId },
+      { maxAttempts: IMPORT_MAX_ATTEMPTS }
+    );
 
     await recordAuditEvent({
       actorUserId: auth.userId,

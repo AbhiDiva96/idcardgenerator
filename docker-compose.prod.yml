@@ -23,6 +23,21 @@ services:
     volumes:
       - redis_data:/data
 
+  minio:
+    # MinIO no longer publishes images; this is Chainguard's build, pinned by digest (update it now and then).
+    # Not exposed outside the Docker network.
+    image: cgr.dev/chainguard/minio@sha256:a5d54a78afeaed84a5e8b58e68bb19257945156cecf1ed3bf463e9301a514ac4
+    # The image's default user cannot write to a new named volume
+    user: '0:0'
+    restart: unless-stopped
+    # A folder under /data is a bucket, so this creates it on first start
+    entrypoint: ['sh', '-c', 'mkdir -p /data/sms && exec minio server /data --console-address :9001']
+    environment:
+      MINIO_ROOT_USER: sms
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?set MINIO_PASSWORD}
+    volumes:
+      - minio_data:/data
+
   server:
     image: ${SERVER_IMAGE:-sms-prod-server:latest}
     build: ./server
@@ -31,6 +46,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_started
+      minio:
         condition: service_started
     environment:
       NODE_ENV: production
@@ -41,11 +58,12 @@ services:
       FILE_SIGNING_SECRET: ${FILE_SIGNING_SECRET:?set FILE_SIGNING_SECRET}
       QUEUE_DRIVER: bullmq
       REDIS_URL: redis://redis:6379
-      STORAGE_DRIVER: local
-      LOCAL_STORAGE_DIR: /app/storage
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: sms
+      S3_ACCESS_KEY_ID: sms
+      S3_SECRET_ACCESS_KEY: ${MINIO_PASSWORD}
       RUN_EMBEDDED_WORKER: 'true'
-    volumes:
-      - server_storage:/app/storage
     healthcheck:
       test: ['CMD', 'node', '-e', "fetch('http://localhost:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 5s
@@ -66,4 +84,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
-  server_storage:
+  minio_data:
