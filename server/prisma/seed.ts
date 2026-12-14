@@ -4,17 +4,27 @@ import { createDefaultTemplateConfig } from '../src/modules/card-templates/card-
 
 const prisma = new PrismaClient();
 
+function required(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`Set ${name} in server/.env before seeding`);
+  if (name.endsWith('PASSWORD') && value.length < 10) throw new Error(`${name} must be at least 10 characters`);
+  return value;
+}
+
 async function main() {
-  const mainAdminEmail = 'admin@campusid.local';
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('The seed creates demo data. In production use dist/scripts/create-admin.js');
+  }
+  const mainAdminEmail = required('SEED_ADMIN_EMAIL').toLowerCase();
   const schoolAdmin1Email = 'principal@greenvalley.edu';
   const schoolAdmin2Email = 'admin@oakridge.edu';
 
-  const adminPasswordHash = await hashPassword('Admin@12345');
-  const schoolPasswordHash = await hashPassword('School@12345');
+  const adminPasswordHash = await hashPassword(required('SEED_ADMIN_PASSWORD'));
+  const schoolPasswordHash = await hashPassword(required('SEED_SCHOOL_PASSWORD'));
 
   const mainAdmin = await prisma.user.upsert({
     where: { email: mainAdminEmail },
-    update: {},
+    update: { passwordHash: adminPasswordHash },
     create: {
       email: mainAdminEmail,
       name: 'Platform Main Admin',
@@ -60,7 +70,7 @@ async function main() {
 
   const schoolAdmin1 = await prisma.user.upsert({
     where: { email: schoolAdmin1Email },
-    update: {},
+    update: { passwordHash: schoolPasswordHash },
     create: {
       email: schoolAdmin1Email,
       name: 'Meera Kapoor (Green Valley)',
@@ -72,7 +82,7 @@ async function main() {
 
   const schoolAdmin2 = await prisma.user.upsert({
     where: { email: schoolAdmin2Email },
-    update: {},
+    update: { passwordHash: schoolPasswordHash },
     create: {
       email: schoolAdmin2Email,
       name: 'Vikram Nair (Oakridge)',
@@ -228,9 +238,9 @@ async function main() {
   });
 
   console.log('Seed completed successfully.');
-  console.log('Main Admin login: admin@campusid.local / Admin@12345');
-  console.log('Green Valley Admin: principal@greenvalley.edu / School@12345');
-  console.log('Oakridge Admin: admin@oakridge.edu / School@12345');
+  console.log(`Main Admin login: ${mainAdminEmail} (password from SEED_ADMIN_PASSWORD)`);
+  console.log(`Green Valley Admin: ${schoolAdmin1Email} (password from SEED_SCHOOL_PASSWORD)`);
+  console.log(`Oakridge Admin: ${schoolAdmin2Email} (password from SEED_SCHOOL_PASSWORD)`);
 }
 
 main()

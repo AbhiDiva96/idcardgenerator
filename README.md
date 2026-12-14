@@ -14,7 +14,7 @@ npm run dev                              # API on :4000 (embedded worker when RU
 npm run worker                           # standalone worker (production)
 cd ../client && npm install && npm run dev   # UI on :5173
 ```
-Seed users are for local development only (see `server/prisma/seed.ts`).
+Seed users are for local development only. Set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` and `SEED_SCHOOL_PASSWORD` in `server/.env` before `npm run prisma:seed`.
 
 Production deployment (CI/CD, nginx, HTTPS): see [DEPLOY.md](DEPLOY.md).
 
