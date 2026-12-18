@@ -98,6 +98,21 @@ export function FrontFieldsSection({ cfg, edit, fonts }: { cfg: CardTemplateConf
             <div className="stack" style={{ gridColumn: '1 / -1', gap: 8 }}>
               {f.key.startsWith('text:') && <TextField label="Text" maxLength={200} value={f.text ?? ''} onChange={(e) => update(i, { text: e.target.value })} />}
               <CheckboxField label="Print the title on the card" checked={f.showLabel ?? (cfg.layout === 'IMAGE' ? Boolean(cfg.showFieldLabels) : f.key !== 'fullName')} onChange={(e) => update(i, { showLabel: e.target.checked })} />
+              {cfg.layout === 'IMAGE' && (
+                <>
+                  <NumberField label="Box width (% of card)" min={10} max={100 - (f.xPct ?? 5)} step={1} value={f.wPct ?? 90} onChange={(v) => update(i, { wPct: Math.min(v, 100 - (f.xPct ?? 5)) })} />
+                  <NumberField label={f.hPct === undefined ? 'Box height (% of card), auto' : 'Box height (% of card)'} min={3} max={100 - (f.yPct ?? 58 + i * 6)} step={1} value={f.hPct ?? 6} onChange={(v) => update(i, { hPct: v })} />
+                  {(f.showLabel ?? Boolean(cfg.showFieldLabels)) && f.label && (
+                    <CheckboxField
+                      label="Move the title separately (drag it on the card)"
+                      checked={f.labelXPct !== undefined}
+                      onChange={(e) => update(i, e.target.checked
+                        ? { labelXPct: Math.max(0, (f.xPct ?? 5) - 2), labelYPct: Math.max(0, (f.yPct ?? 58 + i * 6) - 4) }
+                        : { labelXPct: undefined, labelYPct: undefined })}
+                    />
+                  )}
+                </>
+              )}
               <div className="form-grid">
                 <FontSelect label={f.key.startsWith('text:') ? 'Text font' : 'Value font'} fonts={fonts} inheritLabel="Same as card" value={f.font ?? ''} onChange={(id) => update(i, { font: id || undefined })} />
                 <FontSelect label="Title font" fonts={fonts} inheritLabel="Same as card" value={f.labelFont ?? ''} onChange={(id) => update(i, { labelFont: id || undefined })} />

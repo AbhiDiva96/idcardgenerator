@@ -48,6 +48,11 @@ const frontFieldSchema = z
     xPct: pct.optional(),
     yPct: pct.optional(),
     wPct: z.number().min(10).max(100).optional(),
+    // box height; when set the text keeps its size and wraps inside the box
+    hPct: z.number().min(3).max(100).optional(),
+    // when set, the printed title is its own movable box instead of sitting in front of the value
+    labelXPct: pct.optional(),
+    labelYPct: pct.optional(),
   })
   .strict();
 

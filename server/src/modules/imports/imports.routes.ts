@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/db/prisma.js';
 import {
   assertSchoolAccess,
+  denyVendor,
   requireAuth,
   resolveSchoolScope,
 } from '../../lib/permissions/rbac.js';
@@ -38,7 +39,7 @@ importsRouter.get('/import-template', async (req, res, next) => {
     const schoolId = resolveSchoolScope(req.auth!, requested) ?? null;
     const customFields = await getSchoolCustomFields(schoolId);
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'CampusID Studio';
+    workbook.creator = 'IdCard by avcreation';
 
     const sheet = workbook.addWorksheet('Students');
     sheet.columns = [
@@ -273,7 +274,7 @@ importsRouter.get('/imports/:jobId', async (req, res, next) => {
   }
 });
 
-importsRouter.get('/imports/:jobId/errors', async (req, res, next) => {
+importsRouter.get('/imports/:jobId/errors', denyVendor, async (req, res, next) => {
   try {
     const jobId = uuidSchema.parse(req.params.jobId);
     const job = await prisma.importJob.findUnique({

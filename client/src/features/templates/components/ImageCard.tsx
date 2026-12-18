@@ -6,6 +6,8 @@ export interface ImageCardItem {
   yPct: number;
   style: CSSProperties;
   content: ReactNode;
+  /** Smallest share of the card width that must stay on the card (default: the box's own width). */
+  minVisiblePct?: number;
 }
 
 interface Props {
@@ -18,7 +20,7 @@ interface Props {
   onMove?: (id: string, xPct: number, yPct: number) => void;
 }
 
-const clamp = (v: number) => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10;
+const clamp = (v: number, max = 100) => Math.round(Math.min(Math.max(0, max), Math.max(0, v)) * 10) / 10;
 
 /** An uploaded card design with the variable parts positioned on top of it. */
 export function ImageCard({ width, height, backgroundUrl, fontFamily, items, onMove }: Props) {
@@ -31,8 +33,11 @@ export function ImageCard({ width, height, backgroundUrl, fontFamily, items, onM
     const grabX = e.clientX - box.left;
     const grabY = e.clientY - box.top;
     el.setPointerCapture(e.pointerId);
+    // keep the whole box on the card
+    const maxX = 100 - (item.minVisiblePct ?? (box.width / card.width) * 100);
+    const maxY = 100 - (box.height / card.height) * 100;
     const move = (ev: globalThis.PointerEvent) =>
-      onMove(item.id, clamp(((ev.clientX - grabX - card.left) / card.width) * 100), clamp(((ev.clientY - grabY - card.top) / card.height) * 100));
+      onMove(item.id, clamp(((ev.clientX - grabX - card.left) / card.width) * 100, maxX), clamp(((ev.clientY - grabY - card.top) / card.height) * 100, maxY));
     const stop = () => {
       el.removeEventListener('pointermove', move);
       el.removeEventListener('lostpointercapture', stop);
@@ -47,7 +52,7 @@ export function ImageCard({ width, height, backgroundUrl, fontFamily, items, onM
     const d = delta[e.key];
     if (!d || !onMove) return;
     e.preventDefault();
-    onMove(item.id, clamp(item.xPct + d[0]), clamp(item.yPct + d[1]));
+    onMove(item.id, clamp(item.xPct + d[0], 100 - (item.minVisiblePct ?? 5)), clamp(item.yPct + d[1], 97));
   };
 
   return (

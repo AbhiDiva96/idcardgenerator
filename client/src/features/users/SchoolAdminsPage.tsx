@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Pencil, Plus, UserCog } from 'lucide-react';
+import { Pencil, Plus, Trash2, UserCog } from 'lucide-react';
 import { api } from '../../core/api';
 import { ApiError } from '../../core/http/ApiError';
 import { useAsync } from '../../hooks/useAsync';
 import { useToast } from '../../hooks/useToast';
+import { useAuth, useSchoolScope } from '../../hooks/useAuth';
 import type { ManagedUser, SchoolSummary } from '../../types/api';
-import { ActiveBadge, Alert, Avatar, Badge, Button, Card, CheckboxField, EmptyState, Modal, PageHeader, SelectField, TableSkeleton, TextField } from '../../components/ui';
+import { ActiveBadge, Alert, Avatar, Badge, Button, Card, CheckboxField, ConfirmDialog, EmptyState, Modal, PageHeader, PasswordField, SelectField, TableSkeleton, TextField } from '../../components/ui';
 
 interface UserFormProps {
   user: ManagedUser | null;
@@ -14,12 +15,15 @@ interface UserFormProps {
   onSaved: () => void;
 }
 
-function UserFormModal({ user, schools, onClose, onSaved }: UserFormProps) {
+const roleOptions = (vendor: boolean) => vendor ? [{ value: 'SCHOOL_ADMIN', label: 'School admin' }] : [{ value: 'SCHOOL_ADMIN', label: 'School admin' }, { value: 'VENDOR', label: 'Vendor (registers schools & students, no downloads)' }, { value: 'MAIN_ADMIN', label: 'Main admin' }];
+
+function UserFormModal({ user, schools, defaultRole = 'SCHOOL_ADMIN', onClose, onSaved }: UserFormProps & { defaultRole?: ManagedUser['role'] }) {
   const toast = useToast();
+  const { isVendor: isVendorUser } = useSchoolScope();
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<ManagedUser['role']>(user?.role ?? 'SCHOOL_ADMIN');
+  const [role, setRole] = useState<ManagedUser['role']>(user?.role ?? defaultRole);
   const [isActive, setIsActive] = useState(user?.isActive ?? true);
   const [schoolIds, setSchoolIds] = useState<string[]>(user?.schools.map((s) => s.id) ?? []);
   const [busy, setBusy] = useState(false);
@@ -48,7 +52,7 @@ function UserFormModal({ user, schools, onClose, onSaved }: UserFormProps) {
 
   return (
     <Modal
-      title={user ? 'Edit admin' : 'Add admin'}
+      title={user ? 'Edit user' : role === 'VENDOR' ? 'Add vendor' : 'Add user'}
       onClose={onClose}
       footer={
         <>
@@ -61,8 +65,8 @@ function UserFormModal({ user, schools, onClose, onSaved }: UserFormProps) {
         {error && <div className="full"><Alert tone="danger">{error}</Alert></div>}
         <TextField label="Full name" required value={name} onChange={(e) => setName(e.target.value)} />
         <TextField label="Email" type="email" required disabled={Boolean(user)} value={email} onChange={(e) => setEmail(e.target.value)} />
-        <TextField label={user ? 'New password' : 'Password'} type="password" autoComplete="new-password" required={!user} minLength={8} hint={user ? 'Leave blank to keep the current password' : 'At least 8 characters'} value={password} onChange={(e) => setPassword(e.target.value)} />
-        <SelectField label="Role" value={role} onChange={(e) => setRole(e.target.value as ManagedUser['role'])} options={[{ value: 'SCHOOL_ADMIN', label: 'School admin' }, { value: 'MAIN_ADMIN', label: 'Main admin' }]} />
+        <PasswordField label={user ? 'New password' : 'Password'} autoComplete="new-password" required={!user} minLength={8} hint={user ? 'Leave blank to keep the current password' : 'At least 8 characters'} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <SelectField label="Role" value={role} onChange={(e) => setRole(e.target.value as ManagedUser['role'])} options={roleOptions(isVendorUser)} disabled={isVendorUser} />
         {role === 'SCHOOL_ADMIN' && (
           <fieldset className="full" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12 }}>
             <legend className="field-label" style={{ padding: '0 6px' }}>Assigned schools</legend>
@@ -84,21 +88,40 @@ export default function SchoolAdminsPage() {
     const [users, schools] = await Promise.all([api.users.list(), api.schools.list()]);
     return { users, schools };
   }, []);
-  const [editing, setEditing] = useState<ManagedUser | 'new' | null>(null);
+  const { isVendor } = useSchoolScope();
+  const [editing, setEditing] = useState<ManagedUser | 'new' | 'vendor' | null>(null);
+  const toast = useToast();
+  const { user: me } = useAuth();
+  const [deleting, setDeleting] = useState<ManagedUser | null>(null);
+  const [busy, setBusy] = useState(false);
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setBusy(true);
+    try {
+      await api.users.remove(deleting.id);
+      toast.success(`${deleting.name} deleted`);
+      setDeleting(null);
+      void reload(true);
+    } catch (err) {
+      toast.error(ApiError.messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <>
       <PageHeader
-        title="School admins"
-        description="Assign each admin to the schools they may manage."
-        actions={<Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing('new')}>Add admin</Button>}
+        title="Users"
+        description={isVendor ? 'School admins you create can sign in and manage students for the schools you give them.' : 'Assign each school admin to their schools. Vendors register their own schools and students, with no downloads.'}
+        actions={<>{!isVendor && <Button icon={<Plus size={16} />} onClick={() => setEditing('vendor')}>Add vendor</Button>}<Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing('new')}>Add admin</Button></>}
       />
       {error && <Alert tone="danger">{error}</Alert>}
       <Card>
         {loading ? (
           <TableSkeleton />
         ) : !data?.users.length ? (
-          <EmptyState icon={<UserCog size={24} />} title="No admins yet" />
+          <EmptyState icon={<UserCog size={24} />} title="No users yet" />
         ) : (
           <div className="table-wrap">
             <table className="table stack-sm">
@@ -112,14 +135,19 @@ export default function SchoolAdminsPage() {
                         <div><strong>{u.name}</strong><div className="faint" style={{ fontSize: 12 }}>{u.email}</div></div>
                       </div>
                     </td>
-                    <td data-label="Role"><Badge tone={u.role === 'MAIN_ADMIN' ? 'brand' : 'neutral'}>{u.role === 'MAIN_ADMIN' ? 'Main admin' : 'School admin'}</Badge></td>
+                    <td data-label="Role"><Badge tone={u.role === 'MAIN_ADMIN' ? 'brand' : 'neutral'}>{u.role === 'MAIN_ADMIN' ? 'Main admin' : u.role === 'VENDOR' ? 'Vendor' : 'School admin'}</Badge></td>
                     <td data-label="Schools">
-                      {u.role === 'MAIN_ADMIN' ? <span className="faint">All schools</span> : u.schools.length === 0 ? <span className="faint">None assigned</span> : (
+                      {u.role === 'MAIN_ADMIN' ? <span className="faint">All schools</span> : u.role === 'VENDOR' ? <span className="faint">Schools they register</span> : u.schools.length === 0 ? <span className="faint">None assigned</span> : (
                         <div className="row" style={{ gap: 6 }}>{u.schools.map((s) => <Badge key={s.id}>{s.code}</Badge>)}</div>
                       )}
                     </td>
                     <td data-label="Status"><ActiveBadge active={u.isActive} /></td>
-                    <td className="actions" style={{ textAlign: 'right' }}><Button size="sm" aria-label={`Edit ${u.name}`} icon={<Pencil size={14} />} onClick={() => setEditing(u)} /></td>
+                    <td className="actions" style={{ textAlign: 'right' }}>
+                      <div className="row" style={{ justifyContent: 'flex-end', gap: 4 }}>
+                        <Button size="sm" aria-label={`Edit ${u.name}`} icon={<Pencil size={14} />} onClick={() => setEditing(u)} />
+                        {!isVendor && u.role !== 'MAIN_ADMIN' && u.id !== me?.id && <Button size="sm" className="btn-soft-danger" title="Delete" aria-label={`Delete ${u.name}`} icon={<Trash2 size={14} />} onClick={() => setDeleting(u)} />}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -127,8 +155,19 @@ export default function SchoolAdminsPage() {
           </div>
         )}
       </Card>
+      {deleting && (
+        <ConfirmDialog
+          title={`Delete ${deleting.role === 'VENDOR' ? 'vendor' : 'school admin'}?`}
+          message={`${deleting.name} (${deleting.email}) will be removed and can no longer sign in. ${deleting.role === 'VENDOR' ? 'The schools they registered stay in the system.' : 'Their schools and students are not affected.'} This cannot be undone.`}
+          confirmLabel="Delete"
+          danger
+          loading={busy}
+          onConfirm={() => void confirmDelete()}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
       {editing && data && (
-        <UserFormModal user={editing === 'new' ? null : editing} schools={data.schools} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(true); }} />
+        <UserFormModal user={editing === 'new' || editing === 'vendor' ? null : editing} defaultRole={editing === 'vendor' ? 'VENDOR' : undefined} schools={data.schools} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(true); }} />
       )}
     </>
   );

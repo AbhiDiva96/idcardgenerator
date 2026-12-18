@@ -1,4 +1,4 @@
-export type UserRole = 'MAIN_ADMIN' | 'SCHOOL_ADMIN';
+export type UserRole = 'MAIN_ADMIN' | 'SCHOOL_ADMIN' | 'VENDOR';
 
 export interface SchoolSummary {
   id: string;
@@ -14,6 +14,7 @@ export interface SchoolSummary {
   website?: string | null;
   principalName?: string | null;
   activeStudentCount?: number;
+  createdBy?: { id: string; name: string; role: UserRole } | null;
   _count?: {
     students: number;
     cardTemplates: number;
@@ -28,6 +29,15 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   schools: SchoolSummary[];
+}
+
+export interface VendorOverview {
+  id: string;
+  email: string;
+  name: string;
+  isActive: boolean;
+  createdAt: string;
+  schools: Array<{ id: string; name: string; code: string; isActive: boolean; createdAt: string; studentCount: number }>;
 }
 
 export interface ManagedUser {
@@ -105,6 +115,9 @@ export interface FrontFieldConfig {
   xPct?: number;
   yPct?: number;
   wPct?: number;
+  hPct?: number;
+  labelXPct?: number;
+  labelYPct?: number;
 }
 
 export interface CardTemplateConfig {
@@ -162,6 +175,7 @@ export interface CardTemplateConfig {
 export interface CardTemplate {
   id: string;
   schoolId: string | null;
+  createdById?: string | null;
   name: string;
   description: string | null;
   version: number;

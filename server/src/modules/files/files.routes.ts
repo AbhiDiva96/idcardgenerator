@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { prisma } from '../../lib/db/prisma.js';
-import { requireAuth, assertSchoolAccess } from '../../lib/permissions/rbac.js';
+import { requireAuth, assertSchoolAccess, accessibleSchoolIds } from '../../lib/permissions/rbac.js';
 import { createSignedFileToken, verifySignedFileToken } from '../../lib/auth/session.js';
 import { storageAdapter } from '../../lib/storage/storage.js';
 import { forbidden, notFound, unauthorized } from '../../lib/errors/http-error.js';
 
 export const filesRouter = Router();
 
-async function authorizeFileRead(fileId: string, userId: string, role: string, assignedSchoolIds: string[]) {
+async function authorizeFileRead(fileId: string, userId: string, role: string, assignedSchoolIds: string[], wantsDownload = false) {
   const file = await prisma.storedFile.findUnique({ where: { id: fileId } });
   // Import spreadsheets are deleted after processing, so there is nothing to download
   if (!file || file.purpose === 'IMPORT_XLSX') {
@@ -16,6 +16,10 @@ async function authorizeFileRead(fileId: string, userId: string, role: string, a
 
   if (role === 'MAIN_ADMIN') {
     return file;
+  }
+
+  if (role === 'VENDOR' && wantsDownload) {
+    throw forbidden('Vendors cannot download files');
   }
 
   if (file.purpose === 'GENERATED_PDF') {
@@ -54,11 +58,9 @@ filesRouter.get('/signed/:token', async (req, res, next) => {
       throw unauthorized('User account unavailable');
     }
 
-    const assignedSchoolIds = user.schoolAssignments
-      .filter((a) => a.school.isActive)
-      .map((a) => a.schoolId);
+    const assignedSchoolIds = await accessibleSchoolIds(user);
 
-    const file = await authorizeFileRead(parsed.fileId, user.id, user.role, assignedSchoolIds);
+    const file = await authorizeFileRead(parsed.fileId, user.id, user.role, assignedSchoolIds, req.query.download === '1');
     const buffer = await storageAdapter.getObject(file.storageKey);
 
     const isDownload =
@@ -107,7 +109,8 @@ filesRouter.get('/:fileId', requireAuth, async (req, res, next) => {
       req.params.fileId,
       auth.userId,
       auth.role,
-      auth.assignedSchoolIds
+      auth.assignedSchoolIds,
+      req.query.download === '1'
     );
     if (file.schoolId) {
       assertSchoolAccess(auth, file.schoolId);

@@ -33,3 +33,15 @@ describe('assertSchoolAccess', () => {
     expect(() => assertSchoolAccess(schoolAdmin, 'X')).toThrow();
   });
 });
+
+describe('vendor', () => {
+  const vendor: AuthContext = { ...base, role: 'VENDOR', assignedSchoolIds: ['V1'] };
+  it('is limited to the schools they created', () => {
+    expect(resolveSchoolScope(vendor, 'V1')).toBe('V1');
+    expect(() => resolveSchoolScope(vendor, 'A')).toThrow();
+    expect(() => assertSchoolAccess(vendor, 'A')).toThrow();
+  });
+  it('has no school until one is registered', () => {
+    expect(() => resolveSchoolScope({ ...vendor, assignedSchoolIds: [] })).toThrow();
+  });
+});

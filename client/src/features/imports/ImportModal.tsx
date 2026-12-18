@@ -80,6 +80,7 @@ function UploadForm({ initialSchoolId = '', onUploaded }: { initialSchoolId?: st
 }
 
 function JobDetail({ job }: { job: ImportJob }) {
+  const { isVendor } = useSchoolScope();
   const running = JobStatus.isRunning(job.status);
   return (
     <Card>
@@ -88,7 +89,7 @@ function JobDetail({ job }: { job: ImportJob }) {
         subtitle={`${formatDateTime(job.createdAt)}${job.originalFile ? ` · ${formatBytes(job.originalFile.sizeBytes)}` : ''}${job.template ? ` · ${job.template.name}` : ''}`}
         actions={<>
           <StatusBadge status={job.status} />
-          {job.errorCount + job.skippedCount > 0 && <LinkButton size="sm" href={api.imports.errorReportUrl(job.id)} icon={<Download size={14} />} download>Error report</LinkButton>}
+          {!isVendor && job.errorCount + job.skippedCount > 0 && <LinkButton size="sm" href={api.imports.errorReportUrl(job.id)} icon={<Download size={14} />} download>Error report</LinkButton>}
         </>}
       />
       <CardBody className="stack">

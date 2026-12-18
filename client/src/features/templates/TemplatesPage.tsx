@@ -92,7 +92,8 @@ export default function TemplatesPage() {
   const closeView = useCallback(() => setViewing(null), []);
 
   const previewSchool = (t: CardTemplate) => schools.find((s) => s.id === t.schoolId) ?? activeSchool ?? schools[0];
-  const canEdit = (t: CardTemplate) => isMainAdmin || Boolean(t.schoolId);
+  // a vendor changes only designs they made; the main admin's designs are view and copy only
+  const canEdit = (t: CardTemplate) => isMainAdmin || (Boolean(t.schoolId) && t.createdById === user?.id);
 
   const clone = async (t: CardTemplate) => {
     setBusyId(t.id);
@@ -142,7 +143,7 @@ export default function TemplatesPage() {
                     <Button size="sm" icon={<Eye size={14} />} disabled={!school} onClick={() => setViewing(t)}>View</Button>
                     {canEdit(t) && <Link className="btn btn-sm" to={`/templates/${t.id}`}><Pencil size={14} /> Edit</Link>}
                     <Button size="sm" title={canEdit(t) ? 'Make a copy' : 'Customise a copy'} aria-label={`Copy ${t.name}`} icon={<Copy size={14} />} loading={busyId === t.id} onClick={() => void clone(t)} />
-                    {canEdit(t) && <Button size="sm" title="Delete" aria-label={`Delete ${t.name}`} icon={<Trash2 size={14} />} onClick={() => setDeleting(t)} />}
+                    {canEdit(t) && <Button size="sm" className="btn-soft-danger" title="Delete" aria-label={`Delete ${t.name}`} icon={<Trash2 size={14} />} onClick={() => setDeleting(t)} />}
                   </div>
                 </CardBody>
               </Card>

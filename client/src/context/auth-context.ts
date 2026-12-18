@@ -8,6 +8,8 @@ export interface AuthContextValue {
   setActiveSchoolId: (id: string) => void;
   login: (email: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
+  /** Reloads the profile, e.g. after a vendor registers a school. */
+  refreshUser: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

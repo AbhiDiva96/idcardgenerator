@@ -33,13 +33,17 @@ function Action({ to, state, icon, title, text, step }: ActionProps) {
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const { isMainAdmin, activeSchoolId, activeSchool } = useSchoolScope();
+  const { isMainAdmin, isVendor, activeSchoolId, activeSchool } = useSchoolScope();
 
   const { data, loading, error } = useAsync(async () => {
     const schoolId = activeSchoolId || undefined;
     const [schools, recent] = await Promise.all([
       api.schools.list(),
-      isMainAdmin ? api.generation.list(schoolId).then((prints) => ({ prints, imports: [] })) : api.imports.list(schoolId).then((imports) => ({ prints: [], imports })),
+      isMainAdmin
+        ? api.generation.list(schoolId).then((prints) => ({ prints, imports: [] }))
+        : schoolId
+          ? api.imports.list(schoolId).then((imports) => ({ prints: [], imports }))
+          : Promise.resolve({ prints: [], imports: [] }), // no school yet (a new vendor)
     ]);
     return { schools, ...recent };
   }, [activeSchoolId]);
@@ -50,9 +54,12 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Hello, ${user?.name.split(' ')[0] ?? ''}`} description={activeSchool ? activeSchool.name : 'What would you like to do?'} />
+      <PageHeader title={isMainAdmin ? 'Admin dashboard' : isVendor ? 'Vendor dashboard' : 'School dashboard'} description={`Hello, ${user?.name.split(' ')[0] ?? ''}${activeSchool ? ` · ${activeSchool.name}` : ''}`} />
 
       {error && <Alert tone="danger">{error}</Alert>}
+      {isVendor && !loading && !error && data?.schools.length === 0 && (
+        <div style={{ marginBottom: 20 }}><Alert tone="info">Welcome! Start by <Link to="/schools">registering your first school</Link>. You can then add its students.</Alert></div>
+      )}
 
       <div className="grid cols-3" style={{ marginBottom: 20 }}>
         {isMainAdmin ? (

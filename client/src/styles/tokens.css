@@ -13,10 +13,10 @@
   --text-2: #475569;
   --text-3: #94a3b8;
 
-  --brand: #4f46e5;
-  --brand-hover: #4338ca;
-  --brand-soft: #eef2ff;
-  --brand-ring: rgba(79, 70, 229, 0.28);
+  --brand: #b45309;
+  --brand-hover: #92400e;
+  --brand-soft: #f7f5f2;
+  --brand-ring: rgba(180, 83, 9, 0.28);
 
   --success: #047857;
   --success-soft: #d1fae5;
@@ -30,7 +30,7 @@
   --sidebar-bg: #0b1220;
   --sidebar-text: #94a3b8;
   --sidebar-active: #ffffff;
-  --sidebar-active-bg: rgba(99, 102, 241, 0.18);
+  --sidebar-active-bg: rgba(251, 191, 36, 0.18);
 
   --radius-sm: 6px;
   --radius: 10px;

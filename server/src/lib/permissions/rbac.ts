@@ -22,6 +22,28 @@ declare global {
   }
 }
 
+/** Schools a non-main-admin may use: assigned ones for a school admin, the ones they created for a vendor. */
+export async function accessibleSchoolIds(user: {
+  id: string;
+  role: UserRole;
+  schoolAssignments: { schoolId: string; school: { isActive: boolean } }[];
+}): Promise<string[]> {
+  if (user.role === 'VENDOR') {
+    const created = await prisma.school.findMany({ where: { createdById: user.id, isActive: true }, select: { id: true } });
+    return created.map((s) => s.id);
+  }
+  return user.schoolAssignments.filter((a) => a.school.isActive).map((a) => a.schoolId);
+}
+
+/** Vendors may register schools and students but never download anything. */
+export function denyVendor(req: Request, _res: Response, next: NextFunction): void {
+  if (req.auth?.role === 'VENDOR') {
+    next(forbidden('Vendors cannot download data'));
+    return;
+  }
+  next();
+}
+
 export async function requireAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
   try {
     const rawToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
@@ -56,9 +78,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       throw unauthorized('Account is deactivated');
     }
 
-    const assignedSchoolIds = session.user.schoolAssignments
-      .filter((a) => a.school.isActive)
-      .map((a) => a.schoolId);
+    const assignedSchoolIds = await accessibleSchoolIds(session.user);
 
     req.auth = {
       userId: session.user.id,
@@ -113,9 +133,9 @@ export function resolveSchoolScope(
     return candidate;
   }
 
-  // SCHOOL_ADMIN must have at least one active school assignment
+  // SCHOOL_ADMIN / VENDOR must have at least one active school
   if (auth.assignedSchoolIds.length === 0) {
-    throw forbidden('No active school is assigned to your account');
+    throw forbidden(auth.role === 'VENDOR' ? 'Register a school first' : 'No active school is assigned to your account');
   }
 
   if (candidate) {

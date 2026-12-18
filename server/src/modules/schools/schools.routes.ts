@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/db/prisma.js';
 import {
   assertSchoolAccess,
+  denyVendor,
   requireAuth,
   requireRole,
 } from '../../lib/permissions/rbac.js';
@@ -56,6 +57,7 @@ schoolsRouter.get('/', async (req, res, next) => {
       where,
       orderBy: { name: 'asc' },
       include: {
+        createdBy: { select: { id: true, name: true, role: true } },
         _count: {
           select: {
             students: true,
@@ -88,7 +90,7 @@ schoolsRouter.get('/', async (req, res, next) => {
   }
 });
 
-schoolsRouter.post('/', requireRole('MAIN_ADMIN'), async (req, res, next) => {
+schoolsRouter.post('/', requireRole('MAIN_ADMIN', 'VENDOR'), async (req, res, next) => {
   try {
     const input = createSchoolSchema.parse(req.body);
     const code = input.code.toUpperCase();
@@ -109,7 +111,8 @@ schoolsRouter.post('/', requireRole('MAIN_ADMIN'), async (req, res, next) => {
         principalName: input.principalName ?? null,
         primaryColor: input.primaryColor ?? '#1e3a8a',
         accentColor: input.accentColor ?? '#0ea5e9',
-        isActive: input.isActive ?? true,
+        isActive: req.auth!.role === 'MAIN_ADMIN' ? (input.isActive ?? true) : true,
+        createdById: req.auth!.userId,
       },
     });
 
@@ -275,7 +278,7 @@ schoolsRouter.post('/:schoolId/logo', logoUpload.single('file'), async (req, res
   }
 });
 
-schoolsRouter.get('/:schoolId/students/export', async (req, res, next) => {
+schoolsRouter.get('/:schoolId/students/export', denyVendor, async (req, res, next) => {
   try {
     const schoolId = uuidSchema.parse(req.params.schoolId);
     assertSchoolAccess(req.auth!, schoolId);

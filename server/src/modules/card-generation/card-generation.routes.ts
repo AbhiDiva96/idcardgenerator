@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/db/prisma.js';
 import {
   assertSchoolAccess,
-  requireAuth, requireRole,
+  denyVendor, requireAuth, requireRole,
   resolveSchoolScope,
 } from '../../lib/permissions/rbac.js';
 import { badRequest, forbidden, notFound } from '../../lib/errors/http-error.js';
@@ -14,7 +14,7 @@ import { recordAuditEvent } from '../audit/audit.service.js';
 
 export const cardGenerationRouter = Router();
 
-// Card PDFs are produced and downloaded by the main admin only; schools supply student data and photos
+// Card PDFs are produced and downloaded by the main admin only
 cardGenerationRouter.use(requireAuth, requireRole('MAIN_ADMIN'));
 
 const createJobSchema = z.object({
@@ -180,7 +180,7 @@ cardGenerationRouter.post('/:jobId/retry', async (req, res, next) => {
   }
 });
 
-cardGenerationRouter.get('/:jobId/download', async (req, res, next) => {
+cardGenerationRouter.get('/:jobId/download', denyVendor, async (req, res, next) => {
   try {
     const jobId = uuidSchema.parse(req.params.jobId);
     const job = await prisma.cardGenerationJob.findUnique({

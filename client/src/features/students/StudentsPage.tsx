@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, GraduationCap, IdCard, Pencil, Plus, Power, RotateCcw, Search, Trash2, Upload, X } from 'lucide-react';
 import { api } from '../../core/api';
 import { ApiError } from '../../core/http/ApiError';
@@ -20,7 +20,7 @@ const PAGE_SIZE = 20;
 
 /** The main admin picks a school first; school admins go straight to their students. */
 export default function StudentsPage() {
-  const { isMainAdmin, activeSchoolId, schools: ownSchools } = useSchoolScope();
+  const { isMainAdmin, isVendor, activeSchoolId, schools: ownSchools } = useSchoolScope();
   const { setActiveSchoolId } = useAuth();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -49,6 +49,14 @@ export default function StudentsPage() {
         {error && <Alert tone="danger">{error}</Alert>}
         <SchoolStudentsList schools={fetched} />
         {importing && <ImportModal onClose={closeImport} />}
+      </>
+    );
+  }
+  if (!isMainAdmin && !schoolId) {
+    return (
+      <>
+        <PageHeader title="Students" />
+        <Card><EmptyState icon={<GraduationCap size={24} />} title="No school yet" description={isVendor ? 'Register a school first, then you can add its students.' : 'No school is assigned to your account. Ask the main admin to assign one.'} action={isVendor ? <Link className="btn btn-primary" to="/schools">Register a school</Link> : undefined} /></Card>
       </>
     );
   }
@@ -246,7 +254,7 @@ function StudentList({ schoolId, schools, onBack }: ListProps) {
                       <td className="actions">
                         <div className="row" style={{ justifyContent: 'flex-end', gap: 4 }}>
                           <Button size="sm" title="Edit" aria-label={`Edit ${m.fullName}`} icon={<Pencil size={14} />} onClick={() => setEditing(s)} />
-                          <Button size="sm" title={m.isActive ? 'Deactivate' : 'Reactivate'} aria-label={m.isActive ? `Deactivate ${m.fullName}` : `Reactivate ${m.fullName}`} icon={m.isActive ? <Power size={14} /> : <RotateCcw size={14} />} onClick={() => setToggling(s)} />
+                          <Button size="sm" className={m.isActive ? 'btn-soft-danger' : 'btn-soft-success'} title={m.isActive ? 'Deactivate' : 'Reactivate'} aria-label={m.isActive ? `Deactivate ${m.fullName}` : `Reactivate ${m.fullName}`} icon={m.isActive ? <Power size={14} /> : <RotateCcw size={14} />} onClick={() => setToggling(s)} />
                         </div>
                       </td>
                     </tr>

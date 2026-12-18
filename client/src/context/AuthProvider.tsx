@@ -25,7 +25,7 @@ const writeStored = (id: string) => {
 function resolveSchool(user: AuthUser | null, preferred: string): string {
   if (!user) return '';
   if (preferred && user.schools.some((s) => s.id === preferred)) return preferred;
-  return user.role === 'SCHOOL_ADMIN' ? (user.schools[0]?.id ?? '') : '';
+  return user.role !== 'MAIN_ADMIN' ? (user.schools[0]?.id ?? '') : '';
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -61,6 +61,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [adopt]
   );
 
+  const refreshUser = useCallback(async () => {
+    adopt(await api.auth.me());
+  }, [adopt]);
+
   const logout = useCallback(async () => {
     await api.auth.logout().catch(() => undefined);
     adopt(null);
@@ -72,8 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, loading, activeSchoolId, setActiveSchoolId, login, logout }),
-    [user, loading, activeSchoolId, setActiveSchoolId, login, logout]
+    () => ({ user, loading, activeSchoolId, setActiveSchoolId, login, logout, refreshUser }),
+    [user, loading, activeSchoolId, setActiveSchoolId, login, logout, refreshUser]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

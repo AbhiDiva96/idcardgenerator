@@ -4,6 +4,16 @@ Multi-tenant platform: Main Admin manages schools and card templates; School Adm
 
 **Stack:** `client/` Vite + React 19 + TypeScript · `server/` Express + Prisma + PostgreSQL + Zod · jobs via a built-in Postgres queue (default) or BullMQ/Redis · PDF via Playwright + pdf-lib · storage MinIO (S3 API) in Docker, local folder otherwise.
 
+## Roles
+
+| Role | Can do |
+| --- | --- |
+| **Main admin** | Everything: all schools, users (school admins and vendors), card designs, print/download ID cards, settings, student exports. Sees which vendor added each school (Vendors page). Can delete school admins and vendors. |
+| **Vendor** | Registers schools and sees only the schools they registered. Adds and imports students, designs cards (only designs they created; the main admin's designs are view/copy only) and creates school admins for their own schools. **Cannot download or export anything** (no student export, import error report or generated card files) and cannot print cards, change settings, or see other vendors' data. |
+| **School admin** | Works only on the schools assigned to them: students, Excel import, photos. |
+
+Vendor access is enforced on the server (`server/src/lib/permissions/rbac.ts`, `denyVendor`); the UI only hides what the API already refuses. Deleting a user keeps the schools, students, designs and import/print history they touched.
+
 ## Setup
 ```bash
 docker compose up -d postgres            # or use a local Postgres

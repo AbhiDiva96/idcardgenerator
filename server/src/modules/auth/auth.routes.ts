@@ -25,6 +25,16 @@ const loginRateLimiter = rateLimit({
   message: { error: { code: 'RATE_LIMITED', message: 'Too many login attempts. Please try again later.' } },
 });
 
+const schoolSummarySelect = {
+  id: true,
+  name: true,
+  code: true,
+  isActive: true,
+  primaryColor: true,
+  accentColor: true,
+  logoFileId: true,
+} as const;
+
 const loginSchema = z.object({
   email: z.string().trim().email().max(255),
   password: z.string().min(1).max(256),
@@ -77,9 +87,10 @@ authRouter.post('/login', loginRateLimiter, async (req, res, next) => {
       correlationId: req.correlationId,
     });
 
-    const schools = user.schoolAssignments
-      .map((a) => a.school)
-      .filter((s) => s.isActive);
+    const schools =
+      user.role === 'VENDOR'
+        ? await prisma.school.findMany({ where: { createdById: user.id, isActive: true }, orderBy: { name: 'asc' }, select: schoolSummarySelect })
+        : user.schoolAssignments.map((a) => a.school).filter((s) => s.isActive);
 
     res.json({
       user: {

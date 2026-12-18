@@ -1,13 +1,14 @@
-import { IdCard } from 'lucide-react';
 import { useSchoolScope, useAuth } from '../../hooks/useAuth';
+import { ThemeToggle } from './ThemeToggle';
 
 export function Topbar() {
-  const { setActiveSchoolId } = useAuth();
-  const { isMainAdmin, schools, activeSchoolId, activeSchool } = useSchoolScope();
+  const { user, setActiveSchoolId } = useAuth();
+  const { isMainAdmin, isVendor, schools, activeSchoolId, activeSchool } = useSchoolScope();
 
   return (
     <header className="topbar">
-      <span className="brand-mark topbar-brand" aria-hidden><IdCard size={20} /></span>
+      <span className="brand-mark topbar-brand" aria-hidden><img src="/avcreationlogo.png" alt="" /></span>
+      {user && <strong className="topbar-title">{isMainAdmin ? 'Admin dashboard' : isVendor ? 'Vendor dashboard' : 'School dashboard'}</strong>}
       {isMainAdmin || schools.length > 1 ? (
         <div className="school-switch">
           <label htmlFor="school-switch" className="muted">School</label>
@@ -19,8 +20,9 @@ export function Topbar() {
           </select>
         </div>
       ) : (
-        <strong className="school-name-bar">{activeSchool?.name ?? 'No school assigned'}</strong>
+        <strong className="school-name-bar">{activeSchool?.name ?? 'No school yet'}</strong>
       )}
+      <ThemeToggle />
     </header>
   );
 }

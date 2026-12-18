@@ -156,9 +156,20 @@ function renderImageFrontHtml(student: RenderStudentData, template: RenderTempla
       let val = f.visible ? fieldValue(student, f) : '';
       if (!val) return '';
       if (f.key === 'dateOfBirth') val = val.split('-').reverse().join('-');
-      const wrap = f.key === 'address' ? 'white-space:normal;max-height:2.4em;' : '';
-      const content = fieldContent(f, val, Boolean(config.showFieldLabels));
-      return `<div class="field-line" style="position:absolute;left:${f.xPct ?? 5}%;top:${f.yPct ?? 58 + i * 6}%;width:${f.wPct ?? 90}%;font-size:${wrap ? f.fontSizePt : fitPt(f.fontSizePt, content.plain, ((f.wPct ?? 90) / 100) * template.widthMm)}pt;font-weight:${f.bold ? 700 : 400};color:${f.color};text-align:${f.align};${wrap}${fieldFont(f)}">${content.html}</div>`;
+      const x = f.xPct ?? 5;
+      const y = f.yPct ?? 58 + i * 6;
+      const w = Math.max(5, Math.min(f.wPct ?? 90, 100 - x)); // never past the card edge
+      const h = f.hPct === undefined ? undefined : Math.max(2, Math.min(f.hPct, 100 - y));
+      // a box with its own height keeps the text size and wraps inside it
+      const wrap = h !== undefined ? `white-space:normal;height:${h}%;overflow:hidden;` : f.key === 'address' ? 'white-space:normal;max-height:2.4em;' : '';
+      const split = f.labelXPct !== undefined && f.labelYPct !== undefined;
+      const content = fieldContent(split ? { ...f, showLabel: false } : f, val, Boolean(config.showFieldLabels));
+      const title = (f.showLabel ?? Boolean(config.showFieldLabels)) && f.label ? `${f.label}: ` : '';
+      const labelHtml =
+        split && title
+          ? `<div class="field-line field-label" style="position:absolute;left:${f.labelXPct}%;top:${f.labelYPct}%;max-width:${100 - (f.labelXPct ?? 0)}%;white-space:nowrap;font-size:${f.fontSizePt}pt;font-weight:${f.bold ? 700 : 600};color:${f.color};${f.labelFont ? `font-family:${fontStack(f.labelFont)};` : ''}">${escapeHtml(title)}</div>`
+          : '';
+      return `${labelHtml}<div class="field-line" style="position:absolute;left:${x}%;top:${y}%;width:${w}%;font-size:${wrap ? f.fontSizePt : fitPt(f.fontSizePt, content.plain, (w / 100) * template.widthMm)}pt;font-weight:${f.bold ? 700 : 400};color:${f.color};text-align:${f.align};${wrap}${fieldFont(f)}">${content.html}</div>`;
     })
     .join('');
 

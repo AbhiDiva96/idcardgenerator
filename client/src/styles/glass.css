@@ -1,0 +1,185 @@
+/* ===== Glassmorphism skin: frosted surfaces over a soft colour mesh. Loaded last so it overrides the flat styles. ===== */
+:root {
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-strong: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-line: rgba(148, 163, 184, 0.28);
+  --glass-shadow: 0 4px 20px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-blur: blur(18px) saturate(165%);
+  --btn-grad: linear-gradient(135deg, #020617 0%, #1f2937 55%, #475569 130%);
+  --brand-grad: linear-gradient(135deg, #fdf1e0, #f8f6f3);
+}
+
+body {
+  background-color: #f4f7f8;
+  background-image:
+    radial-gradient(900px 600px at 6% -10%, rgba(251, 191, 36, 0.13), transparent 62%),
+    radial-gradient(800px 560px at 100% 0%, rgba(251, 191, 36, 0.10), transparent 60%),
+    radial-gradient(900px 640px at 50% 115%, rgba(148, 163, 184, 0.14), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* frosted surfaces */
+.card, .stat, .school-card, .action-tile, .toolbar, .modal, .auth-card, .select-card, .dropzone {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.card { border-radius: 18px; }
+.card .card, .card .school-card, .card .toolbar, .card .stat { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.card .toolbar { background: transparent; border: 0; border-bottom: 1px solid var(--glass-line); box-shadow: none; border-radius: 0; }
+.card-header, .modal-header, .modal-footer { border-color: var(--glass-line); }
+.modal { background: var(--glass-strong); border-radius: 20px; box-shadow: 0 30px 80px rgba(12, 10, 9, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+.modal-backdrop { background: rgba(12, 10, 9, 0.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.action-tile:hover, .select-card:hover, .stat:hover { background: var(--glass-strong); box-shadow: 0 14px 38px rgba(180, 83, 9, 0.18), inset 0 1px 0 #fff; transform: translateY(-2px); }
+.school-card { border-radius: 18px; }
+.school-card:hover { background: var(--glass-strong); box-shadow: 0 16px 40px rgba(180, 83, 9, 0.18), inset 0 1px 0 #fff; }
+.stat-icon { background: #fdf1e0; color: #b45309; box-shadow: none; }
+
+/* sidebar: dark frosted glass */
+.sidebar {
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border-right: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.05);
+  color: var(--text-2);
+}
+.sidebar .brand { color: var(--text); }
+.nav-label { color: #94a3b8; }
+.nav-link { border-radius: 12px; color: #475569; }
+.nav-link:hover { background: rgba(15, 23, 42, 0.05); color: #0f172a; }
+.nav-link.active { color: #b45309; background: rgba(180, 83, 9, 0.10); box-shadow: inset 3px 0 0 #b45309; }
+.sidebar-footer { border-top-color: rgba(148, 163, 184, 0.3); color: #64748b; }
+
+/* top bar and bottom tabs */
+.topbar, .bottom-nav {
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-border);
+  box-shadow: 0 4px 24px rgba(28, 25, 23, 0.06);
+}
+.topbar-title { color: var(--text); }
+
+/* form controls */
+.input, .select, .textarea { background: rgba(255, 255, 255, 0.7); border-color: rgba(148, 163, 184, 0.45); border-radius: 10px; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04); }
+.input:focus, .select:focus, .textarea:focus { background: rgba(255, 255, 255, 0.95); }
+
+/* buttons */
+.btn { background: rgba(255, 255, 255, 0.7); border-color: rgba(148, 163, 184, 0.4); border-radius: 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+.btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.95); box-shadow: 0 6px 16px rgba(180, 83, 9, 0.14), inset 0 1px 0 #fff; }
+.btn-primary { background: var(--btn-grad); border-color: rgba(255, 255, 255, 0.08); color: #fff; box-shadow: 0 8px 20px rgba(2, 6, 23, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+.btn-primary:hover:not(:disabled) { background: var(--btn-grad); border-color: rgba(255, 255, 255, 0.12); filter: brightness(1.22); box-shadow: 0 10px 26px rgba(2, 6, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #b91c1c); border-color: transparent; box-shadow: 0 8px 18px rgba(185, 28, 28, 0.32); }
+.btn-ghost { background: transparent; box-shadow: none; }
+.btn-soft-danger { background: rgba(254, 226, 226, 0.7); }
+.btn-soft-success { background: rgba(220, 252, 231, 0.75); }
+
+/* tables */
+.table th { background: rgba(255, 255, 255, 0.35); border-bottom-color: var(--glass-line); color: #64748b; }
+.table td { border-bottom-color: var(--glass-line); }
+.table tbody tr:hover { background: rgba(255, 255, 255, 0.55); }
+.table tr.selected { background: rgba(153, 246, 228, 0.3); }
+
+/* small things */
+.badge { background: rgba(255, 255, 255, 0.65); border: 1px solid var(--glass-border); }
+.badge-brand { background: rgba(204, 251, 241, 0.8); }
+.dropzone { border: 2px dashed rgba(251, 191, 36, 0.4); }
+.dropzone:hover, .dropzone.active { background: rgba(204, 251, 241, 0.7); }
+.avatar { background: #fdf1e0; color: #b45309; box-shadow: none; }
+.tab { border-radius: 10px 10px 0 0; }
+
+/* login */
+.auth { background: transparent; }
+.auth-aside { background: linear-gradient(145deg, #292524, #1c1917); }
+.auth-card { padding: 28px; border-radius: 22px; background: var(--glass-strong); }
+
+/* no backdrop-filter support: fall back to near-opaque panels so text stays readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .stat, .school-card, .action-tile, .toolbar, .modal, .auth-card, .topbar, .bottom-nav { background: rgba(255, 255, 255, 0.94); }
+  .sidebar { background: #fff; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card, .stat, .school-card, .action-tile, .toolbar, .modal, .auth-card, .topbar, .bottom-nav { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.print-bar { background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-color: var(--glass-border); }
+
+/* ===== Dark theme ===== */
+.theme-toggle { flex: none; }
+.topbar-title { margin-right: auto; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1117;
+  --surface: #121a23;
+  --surface-2: #17212c;
+  --surface-hover: #1c2834;
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text: #e8edf2;
+  --text-2: #a3b0bd;
+  --text-3: #6b7a89;
+  --brand: #fbbf24;
+  --brand-hover: #fcd34d;
+  --brand-soft: rgba(251, 191, 36, 0.14);
+  --brand-ring: rgba(251, 191, 36, 0.35);
+  --success: #4ade80; --success-soft: rgba(74, 222, 128, 0.14);
+  --warning: #fbbf24; --warning-soft: rgba(251, 191, 36, 0.14);
+  --danger: #f87171; --danger-soft: rgba(248, 113, 113, 0.14);
+  --info: #38bdf8; --info-soft: rgba(56, 189, 248, 0.14);
+  --glass: rgba(24, 34, 46, 0.62);
+  --glass-strong: rgba(28, 40, 54, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --btn-grad: linear-gradient(135deg, #3b4b5c 0%, #1c2733 100%);
+  --brand-grad: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(251, 191, 36, 0.08));
+}
+[data-theme='dark'] body {
+  background-color: #0a0908;
+  background-image:
+    radial-gradient(900px 600px at 4% -8%, rgba(251, 191, 36, 0.20), transparent 62%),
+    radial-gradient(800px 560px at 100% 2%, rgba(148, 163, 184, 0.14), transparent 60%),
+    radial-gradient(900px 640px at 50% 118%, rgba(245, 158, 11, 0.10), transparent 60%),
+    linear-gradient(145deg, #0a0908 0%, #15110e 45%, #18130d 70%, #080706 100%);
+  background-attachment: fixed;
+}
+[data-theme='dark'] .skeleton { background: linear-gradient(90deg, rgba(255,255,255,.05) 25%, rgba(255,255,255,.11) 37%, rgba(255,255,255,.05) 63%); background-size: 400% 100%; }
+[data-theme='dark'] .sidebar { background: rgba(14, 21, 29, 0.78); border-right-color: rgba(255, 255, 255, 0.07); box-shadow: 4px 0 30px rgba(0, 0, 0, 0.35); color: var(--text-2); }
+[data-theme='dark'] .sidebar .brand { color: var(--text); }
+[data-theme='dark'] .nav-link { color: #a3b0bd; }
+[data-theme='dark'] .nav-link:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+[data-theme='dark'] .nav-link.active { color: #fbbf24; background: rgba(251, 191, 36, 0.12); box-shadow: inset 3px 0 0 #fbbf24; }
+[data-theme='dark'] .sidebar-footer { border-top-color: rgba(255, 255, 255, 0.1); }
+[data-theme='dark'] .topbar, [data-theme='dark'] .bottom-nav { background: rgba(14, 21, 29, 0.72); border-color: rgba(255, 255, 255, 0.07); box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3); }
+[data-theme='dark'] .input, [data-theme='dark'] .select, [data-theme='dark'] .textarea { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.14); box-shadow: none; color: var(--text); }
+[data-theme='dark'] .input:focus, [data-theme='dark'] .select:focus, [data-theme='dark'] .textarea:focus { background: rgba(255, 255, 255, 0.1); }
+[data-theme='dark'] .select option { background: #121a23; color: #e8edf2; }
+[data-theme='dark'] .btn { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.15); color: var(--text); box-shadow: none; }
+[data-theme='dark'] .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); box-shadow: none; }
+[data-theme='dark'] .btn-primary { background: var(--btn-grad); border-color: rgba(255, 255, 255, 0.28); color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+[data-theme='dark'] .btn-primary:hover:not(:disabled) { background: var(--btn-grad); filter: brightness(1.25); }
+[data-theme='dark'] .btn-ghost { background: transparent; }
+[data-theme='dark'] .btn-soft-danger { background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.3); color: #f87171; }
+[data-theme='dark'] .btn-soft-danger:hover:not(:disabled) { background: #dc2626; border-color: #dc2626; color: #fff; }
+[data-theme='dark'] .btn-soft-success { background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.3); color: #4ade80; }
+[data-theme='dark'] .btn-soft-success:hover:not(:disabled) { background: #16a34a; border-color: #16a34a; color: #fff; }
+[data-theme='dark'] .table th { background: rgba(255, 255, 255, 0.04); color: var(--text-2); }
+[data-theme='dark'] .table tbody tr:hover { background: rgba(255, 255, 255, 0.05); }
+[data-theme='dark'] .table tr.selected { background: rgba(251, 191, 36, 0.12); }
+[data-theme='dark'] .badge { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.1); color: var(--text-2); }
+[data-theme='dark'] .badge-brand { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+[data-theme='dark'] .stat-icon, [data-theme='dark'] .avatar { background: rgba(251, 191, 36, 0.14); color: #fbbf24; }
+[data-theme='dark'] .dropzone { border-color: rgba(251, 191, 36, 0.35); background: rgba(255, 255, 255, 0.03); }
+[data-theme='dark'] .dropzone:hover, [data-theme='dark'] .dropzone.active { background: rgba(251, 191, 36, 0.10); }
+[data-theme='dark'] .modal-backdrop { background: rgba(2, 6, 12, 0.6); }
+[data-theme='dark'] .modal { background: var(--glass-strong); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+[data-theme='dark'] .auth-card { background: var(--glass-strong); }
+[data-theme='dark'] .toast { background: #1c2834; border: 1px solid rgba(255, 255, 255, 0.1); }
+[data-theme='dark'] .print-bar { background: var(--glass-strong); }
+[data-theme='dark'] .school-card-stats { border-color: rgba(255, 255, 255, 0.12); }
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme='dark'] .card, [data-theme='dark'] .stat, [data-theme='dark'] .school-card, [data-theme='dark'] .action-tile, [data-theme='dark'] .toolbar, [data-theme='dark'] .modal, [data-theme='dark'] .auth-card, [data-theme='dark'] .topbar, [data-theme='dark'] .bottom-nav { background: #121a23; }
+}

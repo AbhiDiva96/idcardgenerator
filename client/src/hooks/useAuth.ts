@@ -11,10 +11,15 @@ export function useAuth() {
 export function useSchoolScope() {
   const { user, activeSchoolId } = useAuth();
   const isMainAdmin = user?.role === 'MAIN_ADMIN';
+  const isVendor = user?.role === 'VENDOR';
   const schools = user?.schools ?? [];
   const activeSchool = schools.find((s) => s.id === activeSchoolId) ?? null;
   return {
     isMainAdmin,
+    /** Vendors register schools and students but cannot download anything. */
+    isVendor,
+    /** Main admin or vendor: can design and print cards. */
+    isStaff: isMainAdmin || isVendor,
     schools,
     activeSchool,
     /** '' means "all schools" (main admin only). */

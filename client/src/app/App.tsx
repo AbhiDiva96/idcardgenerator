@@ -8,6 +8,7 @@ import { RequireAuth, RequireRole } from '../components/layout/RouteGuards';
 const LoginPage = lazy(() => import('../features/auth/LoginPage'));
 const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'));
 const SchoolsPage = lazy(() => import('../features/schools/SchoolsPage'));
+const VendorsPage = lazy(() => import('../features/users/VendorsPage'));
 const SchoolAdminsPage = lazy(() => import('../features/users/SchoolAdminsPage'));
 const StudentsPage = lazy(() => import('../features/students/StudentsPage'));
 const TemplatesPage = lazy(() => import('../features/templates/TemplatesPage'));
@@ -27,12 +28,16 @@ export default function App() {
                 <Route index element={<DashboardPage />} />
                 <Route path="students" element={<StudentsPage />} />
                 <Route path="imports" element={<Navigate to="/students" replace state={{ openImport: true }} />} />
-                <Route element={<RequireRole roles={['MAIN_ADMIN']} />}>
+                <Route element={<RequireRole roles={['MAIN_ADMIN', 'VENDOR']} />}>
+                  <Route path="schools" element={<SchoolsPage />} />
                   <Route path="templates" element={<TemplatesPage />} />
                   <Route path="templates/:templateId" element={<TemplateEditorPage />} />
-                  <Route path="cards" element={<CardsPage />} />
-                  <Route path="schools" element={<SchoolsPage />} />
                   <Route path="admins" element={<SchoolAdminsPage />} />
+                </Route>
+                <Route element={<RequireRole roles={['MAIN_ADMIN']} />}>
+                  <Route path="cards" element={<CardsPage />} />
+                  <Route path="vendors" element={<VendorsPage />} />
+                  <Route path="vendors/:vendorId" element={<VendorsPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                 </Route>
               </Route>

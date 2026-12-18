@@ -43,7 +43,7 @@ export function BottomNav() {
             ))}
             <div className="muted" style={{ padding: '8px 2px' }}>
               <strong>{user.name}</strong>
-              <div>{user.role === 'MAIN_ADMIN' ? 'Main admin' : 'School admin'}</div>
+              <div>{user.role === 'MAIN_ADMIN' ? 'Main admin' : user.role === 'VENDOR' ? 'Vendor' : 'School admin'}</div>
             </div>
             <Button icon={<LogOut size={18} />} onClick={() => void logout()}>Sign out</Button>
           </div>

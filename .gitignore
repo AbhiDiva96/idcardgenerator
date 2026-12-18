@@ -10,3 +10,6 @@ backups/
 .env.*
 !.env.example
 !.env.production.example
+
+# local screenshots
+Screenshot*.png

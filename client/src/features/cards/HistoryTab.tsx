@@ -13,7 +13,7 @@ import { Alert, Button, Card, EmptyState, LinkButton, ProgressBar, StatusBadge, 
 
 export function HistoryTab() {
   const toast = useToast();
-  const { activeSchoolId } = useSchoolScope();
+  const { activeSchoolId, isVendor } = useSchoolScope();
   const { data: jobs, loading, error, reload } = useAsync(() => api.generation.list(activeSchoolId || undefined), [activeSchoolId]);
   const [retrying, setRetrying] = useState<string | null>(null);
 
@@ -52,7 +52,7 @@ export function HistoryTab() {
                   <td data-label="Status"><StatusBadge status={j.status} /></td>
                   <td className="actions">
                     <div className="row" style={{ justifyContent: 'flex-end' }}>
-                      {j.status === 'COMPLETED' && <LinkButton size="sm" variant="primary" href={api.generation.downloadUrl(j.id)} icon={<Download size={14} />} download>{j.layoutMode.startsWith('ZIP') ? 'ZIP' : 'PDF'}{j.outputFile ? ` · ${formatBytes(j.outputFile.sizeBytes)}` : ''}</LinkButton>}
+                      {j.status === 'COMPLETED' && !isVendor && <LinkButton size="sm" variant="primary" href={api.generation.downloadUrl(j.id)} icon={<Download size={14} />} download>{j.layoutMode.startsWith('ZIP') ? 'ZIP' : 'PDF'}{j.outputFile ? ` · ${formatBytes(j.outputFile.sizeBytes)}` : ''}</LinkButton>}
                       {j.status === 'FAILED' && <Button size="sm" icon={<RotateCcw size={14} />} loading={retrying === j.id} onClick={() => void retry(j.id)}>Retry</Button>}
                     </div>
                   </td>

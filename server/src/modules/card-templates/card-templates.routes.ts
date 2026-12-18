@@ -24,7 +24,19 @@ export const cardTemplatesRouter = Router();
 cardTemplatesRouter.use(requireAuth);
 
 // School admins may read designs (for previews) but only the main admin changes them
-const mainAdminOnly = requireRole('MAIN_ADMIN');
+// Vendors manage designs for their own schools only; the handlers below keep platform-wide designs main-admin only
+const mainAdminOnly = requireRole('MAIN_ADMIN', 'VENDOR');
+
+/**
+ * Vendors may change or delete only designs they created themselves, for schools they registered.
+ * Designs made by the main admin (platform-wide or per school) stay read-only to them.
+ */
+function assertVendorOwns(auth: { role: string; userId: string; assignedSchoolIds: string[] }, template: { schoolId: string | null; createdById: string | null }) {
+  if (auth.role === 'MAIN_ADMIN') return;
+  if (auth.role !== 'VENDOR' || !template.schoolId || !auth.assignedSchoolIds.includes(template.schoolId) || template.createdById !== auth.userId) {
+    throw forbidden('You can only change card designs you created');
+  }
+}
 
 const bgUpload = multer({
   storage: multer.memoryStorage(),
@@ -185,6 +197,7 @@ cardTemplatesRouter.post('/:templateId/clone', mainAdminOnly, async (req, res, n
     if (source.schoolId && auth.role !== 'MAIN_ADMIN') {
       assertSchoolAccess(auth, source.schoolId);
     }
+    if (!source.isActive && auth.role !== 'MAIN_ADMIN') throw notFound('Source template not found');
 
     const targetSchoolId =
       auth.role === 'MAIN_ADMIN'
@@ -231,6 +244,7 @@ cardTemplatesRouter.patch('/:templateId', mainAdminOnly, async (req, res, next) 
         throw forbidden('Only Main Admin can edit platform-wide templates; clone it for your school instead');
       }
       assertSchoolAccess(auth, existing.schoolId);
+      assertVendorOwns(auth, existing);
     }
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -292,6 +306,7 @@ cardTemplatesRouter.delete('/:templateId', mainAdminOnly, async (req, res, next)
         throw forbidden('Only Main Admin can delete platform-wide templates');
       }
       assertSchoolAccess(auth, existing.schoolId);
+      assertVendorOwns(auth, existing);
     }
 
     const inUse = existing._count.generationJobs + existing._count.importJobs > 0;
@@ -340,6 +355,7 @@ cardTemplatesRouter.post(
           throw forbidden('Only Main Admin can modify platform template backgrounds');
         }
         assertSchoolAccess(auth, existing.schoolId);
+        assertVendorOwns(auth, existing);
       }
 
       const files = req.files as { front?: Express.Multer.File[]; back?: Express.Multer.File[] } | undefined;

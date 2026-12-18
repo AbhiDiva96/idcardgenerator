@@ -1,5 +1,5 @@
 import { BaseService } from './BaseService';
-import type { ManagedUser, UserRole } from '../../types/api';
+import type { ManagedUser, UserRole, VendorOverview } from '../../types/api';
 
 export interface UserInput {
   email?: string;
@@ -13,6 +13,14 @@ export interface UserInput {
 export class UserService extends BaseService {
   async list(): Promise<ManagedUser[]> {
     return (await this.http.get<{ users: ManagedUser[] }>('/api/users')).users;
+  }
+
+  async vendors(): Promise<VendorOverview[]> {
+    return (await this.http.get<{ vendors: VendorOverview[] }>('/api/users/vendors')).vendors;
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.http.delete<{ ok: true }>(`/api/users/${id}`);
   }
 
   async create(input: UserInput): Promise<ManagedUser> {

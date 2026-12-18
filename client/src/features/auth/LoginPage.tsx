@@ -34,7 +34,7 @@ export default function LoginPage() {
     <div className="auth">
       <aside className="auth-aside">
         <div className="brand" style={{ padding: 0 }}>
-          <span className="brand-mark"><IdCard size={20} /></span> CampusID
+          <span className="brand-mark"><img src="/avcreationlogo.png" alt="AV Creation" /></span> <span className="brand-text"><strong>IdCard</strong><small>by avcreation</small></span>
         </div>
         <div>
           <h1 style={{ fontSize: 34, lineHeight: 1.15, maxWidth: 420 }}>Print-ready student ID cards for every school.</h1>
@@ -45,7 +45,7 @@ export default function LoginPage() {
             <li><ShieldCheck size={18} /> Strict school-level data isolation</li>
           </ul>
         </div>
-        <span style={{ color: '#a5b4fc', fontSize: 12.5 }}>Multi-school ID card platform</span>
+        <span style={{ color: '#fcd34d', fontSize: 12.5 }}>Multi-school ID card platform</span>
       </aside>
       <main className="auth-main">
         <form className="auth-card stack" onSubmit={submit}>

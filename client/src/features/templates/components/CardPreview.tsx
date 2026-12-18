@@ -1,7 +1,7 @@
 import { ZoomPan } from './ZoomPan';
 import { isCustomKey } from '../customFields';
 import { fontCssUrl, fontStack } from '../fonts';
-import { ResizeHandle } from './ResizeHandle';
+import { ResizeHandle, WidthHandle } from './ResizeHandle';
 import { ImageCard, type ImageCardItem } from './ImageCard';
 import type {
   CardTemplate,
@@ -27,6 +27,8 @@ interface CardPreviewProps {
   onMove?: (id: string, xPct: number, yPct: number) => void;
   /** Editor only: shows a handle for dragging the photo to a new size. */
   onResizePhoto?: (widthMm: number, heightMm: number) => void;
+  /** Editor only: shows a corner handle on each text box: width and height. */
+  onResizeField?: (key: string, wPct: number, hPct: number) => void;
 }
 
 const SAMPLE_STUDENT: Student = {
@@ -109,7 +111,7 @@ export function CardPreview(props: CardPreviewProps) {
   );
 }
 
-function CardDrawing({ template, school, student, scale = 3.8, photoUrl, onMove, onResizePhoto }: CardPreviewProps) {
+function CardDrawing({ template, school, student, scale = 3.8, photoUrl, onMove, onResizePhoto, onResizeField }: CardPreviewProps) {
   const s = student ?? SAMPLE_STUDENT;
   const cfg = template.configJson;
   const photoSrc = photoUrl ?? (s.photoFileId ? `/api/files/${s.photoFileId}` : null);
@@ -159,6 +161,7 @@ function CardDrawing({ template, school, student, scale = 3.8, photoUrl, onMove,
           id: 'photo',
           xPct: cfg.photo.xPct ?? 30,
           yPct: cfg.photo.yPct ?? 22,
+          minVisiblePct: Math.min(100, (cfg.photo.widthMm / template.widthMm) * 100),
           style: { width: px(cfg.photo.widthMm), height: px(cfg.photo.heightMm) },
           content: (
             <>
@@ -177,15 +180,39 @@ function CardDrawing({ template, school, student, scale = 3.8, photoUrl, onMove,
           let val = f.visible ? valueOf(f) : '';
           if (!val) return [];
           if (f.key === 'dateOfBirth') val = val.split('-').reverse().join('-');
-          const { plain, node } = content(f, val, Boolean(cfg.showFieldLabels));
-          const size = f.key === 'address' ? f.fontSizePt : fitPt(f.fontSizePt, plain, ((f.wPct ?? 90) / 100) * template.widthMm);
-          return [{
+          const split = f.labelXPct !== undefined && f.labelYPct !== undefined;
+          const { plain, node } = content(split ? { ...f, showLabel: false } : f, val, Boolean(cfg.showFieldLabels));
+          const x = f.xPct ?? 5;
+          const y = f.yPct ?? 58 + i * 6;
+          const w = Math.max(5, Math.min(f.wPct ?? 90, 100 - x)); // never past the card edge
+          const h = f.hPct === undefined ? undefined : Math.max(2, Math.min(f.hPct, 100 - y));
+          const boxed = h !== undefined;
+          const size = boxed || f.key === 'address' ? f.fontSizePt : fitPt(f.fontSizePt, plain, (w / 100) * template.widthMm);
+          const title = (f.showLabel ?? Boolean(cfg.showFieldLabels)) && f.label ? `${f.label}: ` : '';
+          const items: ImageCardItem[] = [{
             id: f.key,
-            xPct: f.xPct ?? 5,
-            yPct: f.yPct ?? 58 + i * 6,
-            style: { width: `${f.wPct ?? 90}%`, fontSize: pt(size), fontWeight: f.bold ? 700 : 400, color: f.color, textAlign: f.align, lineHeight: 1.2, whiteSpace: f.key === 'address' ? 'normal' : 'nowrap', maxHeight: f.key === 'address' ? '2.4em' : undefined, overflow: 'clip', overflowClipMargin: px(0.8), textOverflow: 'ellipsis', fontFamily: f.font ? fontStack(f.font) : undefined },
-            content: node,
+            xPct: x,
+            yPct: y,
+            minVisiblePct: Math.min(w, 15),
+            style: { width: `${w}%`, fontSize: pt(size), fontWeight: f.bold ? 700 : 400, color: f.color, textAlign: f.align, lineHeight: 1.2, whiteSpace: boxed || f.key === 'address' ? 'normal' : 'nowrap', height: boxed ? `${h}%` : undefined, maxHeight: !boxed && f.key === 'address' ? '2.4em' : undefined, overflow: onResizeField ? 'visible' : boxed ? 'hidden' : 'clip', overflowClipMargin: px(0.8), textOverflow: 'ellipsis', fontFamily: f.font ? fontStack(f.font) : undefined },
+            content: (
+              <>
+                {node}
+                {onResizeField && <WidthHandle xPct={x} yPct={y} wPct={w} cardWidthPx={template.widthMm * scale} cardHeightPx={template.heightMm * scale} onResize={(wv, hv) => onResizeField(f.key, wv, hv)} />}
+              </>
+            ),
           }];
+          if (split && title) {
+            items.unshift({
+              id: `label:${f.key}`,
+              xPct: f.labelXPct!,
+              yPct: f.labelYPct!,
+              minVisiblePct: 8,
+              style: { fontSize: pt(f.fontSizePt), fontWeight: f.bold ? 700 : 600, color: f.color, lineHeight: 1.2, whiteSpace: 'nowrap', maxWidth: `${100 - f.labelXPct!}%`, overflow: 'clip', fontFamily: f.labelFont ? fontStack(f.labelFont) : undefined },
+              content: <span style={{ opacity: 0.72 }}>{title}</span>,
+            });
+          }
+          return items;
         }),
       ]
     : [];

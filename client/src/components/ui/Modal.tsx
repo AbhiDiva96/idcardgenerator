@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Button } from './Button';
 
@@ -34,7 +35,8 @@ export function Modal({ title, onClose, children, footer, size = 'md' }: ModalPr
     };
   }, [onClose, titleId]);
 
-  return (
+  // rendered at the page root so frosted (backdrop-filter) ancestors cannot trap the fixed overlay
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={panel} className={`modal ${size === 'md' ? '' : size}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="modal-header">
@@ -44,7 +46,8 @@ export function Modal({ title, onClose, children, footer, size = 'md' }: ModalPr
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

@@ -16,7 +16,7 @@ const platformSettingsSchema = z.object({
 });
 
 const DEFAULT_SETTINGS = {
-  platformName: 'CampusID Studio',
+  platformName: 'IdCard by avcreation',
   defaultAcademicYear: '2026-27',
   allowSchoolCustomTemplates: true,
   supportEmail: 'support@campusid.local',
